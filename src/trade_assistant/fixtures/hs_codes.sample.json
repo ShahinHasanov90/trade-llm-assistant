@@ -1,0 +1,128 @@
+[
+  {
+    "code": "010121",
+    "chapter": "01",
+    "description": "Live horses, pure-bred breeding animals",
+    "section": "I - Live animals; animal products",
+    "unit": "number"
+  },
+  {
+    "code": "030613",
+    "chapter": "03",
+    "description": "Shrimps and prawns, frozen",
+    "section": "I - Live animals; animal products",
+    "unit": "kg"
+  },
+  {
+    "code": "080810",
+    "chapter": "08",
+    "description": "Apples, fresh",
+    "section": "II - Vegetable products",
+    "unit": "kg"
+  },
+  {
+    "code": "090111",
+    "chapter": "09",
+    "description": "Coffee, not roasted, not decaffeinated",
+    "section": "II - Vegetable products",
+    "unit": "kg"
+  },
+  {
+    "code": "220421",
+    "chapter": "22",
+    "description": "Wine of fresh grapes, in containers of 2 litres or less",
+    "section": "IV - Prepared foodstuffs; beverages",
+    "unit": "l"
+  },
+  {
+    "code": "271019",
+    "chapter": "27",
+    "description": "Medium and heavy petroleum oils, other than crude",
+    "section": "V - Mineral products",
+    "unit": "kg"
+  },
+  {
+    "code": "420221",
+    "chapter": "42",
+    "description": "Handbags with outer surface of leather",
+    "section": "VIII - Leather articles",
+    "unit": "number"
+  },
+  {
+    "code": "610910",
+    "chapter": "61",
+    "description": "T-shirts, singlets and other vests, knitted, of cotton",
+    "section": "XI - Textiles and textile articles",
+    "unit": "number"
+  },
+  {
+    "code": "640391",
+    "chapter": "64",
+    "description": "Footwear with outer soles of rubber or plastics and uppers of leather, covering the ankle",
+    "section": "XII - Footwear, headgear",
+    "unit": "pair"
+  },
+  {
+    "code": "640399",
+    "chapter": "64",
+    "description": "Footwear with outer soles of rubber or plastics and uppers of leather, other",
+    "section": "XII - Footwear, headgear",
+    "unit": "pair"
+  },
+  {
+    "code": "720712",
+    "chapter": "72",
+    "description": "Semi-finished products of iron or non-alloy steel, rectangular cross-section",
+    "section": "XV - Base metals",
+    "unit": "kg"
+  },
+  {
+    "code": "847130",
+    "chapter": "84",
+    "description": "Portable automatic data processing machines, weight not more than 10 kg",
+    "section": "XVI - Machinery and mechanical appliances",
+    "unit": "number"
+  },
+  {
+    "code": "851712",
+    "chapter": "85",
+    "description": "Telephones for cellular networks or other wireless networks",
+    "section": "XVI - Machinery and electrical equipment",
+    "unit": "number"
+  },
+  {
+    "code": "870323",
+    "chapter": "87",
+    "description": "Motor cars, spark-ignition engine of cylinder capacity 1500-3000 cc",
+    "section": "XVII - Vehicles",
+    "unit": "number"
+  },
+  {
+    "code": "870380",
+    "chapter": "87",
+    "description": "Motor cars with electric motors only for propulsion",
+    "section": "XVII - Vehicles",
+    "unit": "number"
+  },
+  {
+    "code": "901390",
+    "chapter": "90",
+    "description": "Parts and accessories of liquid crystal devices and optical appliances",
+    "section": "XVIII - Optical, medical instruments",
+    "unit": "kg"
+  },
+  {
+    "code": "940360",
+    "chapter": "94",
+    "description": "Wooden furniture, other than office/kitchen/bedroom furniture",
+    "section": "XX - Miscellaneous manufactured articles",
+    "unit": "number"
+  },
+  {
+    "code": "950430",
+    "chapter": "95",
+    "description": "Other games, operated by coins, banknotes, tokens or other means of payment",
+    "section": "XX - Miscellaneous manufactured articles",
+    "unit": "number"
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "hs": "640391",
+    "origin": "VN",
+    "destination": "EU",
+    "mfn_rate": 8.0,
+    "fta_name": "EVFTA",
+    "fta_rate": 0.0,
+    "notes": "EU-Vietnam FTA: leather footwear phased to 0 by 2027"
+  },
+  {
+    "hs": "640399",
+    "origin": "VN",
+    "destination": "EU",
+    "mfn_rate": 8.0,
+    "fta_name": "EVFTA",
+    "fta_rate": 0.0,
+    "notes": "Requires proof of origin (EUR.1 or statement on origin)"
+  },
+  {
+    "hs": "640391",
+    "origin": "CN",
+    "destination": "EU",
+    "mfn_rate": 8.0,
+    "fta_name": null,
+    "fta_rate": null,
+    "notes": "No FTA between EU and China; MFN applies"
+  },
+  {
+    "hs": "610910",
+    "origin": "TR",
+    "destination": "EU",
+    "mfn_rate": 12.0,
+    "fta_name": "EU-Turkey Customs Union",
+    "fta_rate": 0.0,
+    "notes": "Industrial goods in free circulation within the customs union"
+  },
+  {
+    "hs": "610910",
+    "origin": "BD",
+    "destination": "EU",
+    "mfn_rate": 12.0,
+    "fta_name": "GSP+ / EBA",
+    "fta_rate": 0.0,
+    "notes": "Bangladesh benefits from Everything-But-Arms preferential access"
+  },
+  {
+    "hs": "870323",
+    "origin": "JP",
+    "destination": "EU",
+    "mfn_rate": 10.0,
+    "fta_name": "EU-Japan EPA",
+    "fta_rate": 0.0,
+    "notes": "Passenger cars phased to 0 by 2027 under EPA"
+  },
+  {
+    "hs": "870380",
+    "origin": "KR",
+    "destination": "EU",
+    "mfn_rate": 10.0,
+    "fta_name": "EU-Korea FTA",
+    "fta_rate": 0.0,
+    "notes": "BEV origin rules require substantial transformation"
+  },
+  {
+    "hs": "851712",
+    "origin": "ANY",
+    "destination": "EU",
+    "mfn_rate": 0.0,
+    "fta_name": "ITA",
+    "fta_rate": 0.0,
+    "notes": "Information Technology Agreement: 0% MFN globally"
+  },
+  {
+    "hs": "847130",
+    "origin": "ANY",
+    "destination": "EU",
+    "mfn_rate": 0.0,
+    "fta_name": "ITA",
+    "fta_rate": 0.0,
+    "notes": "ITA-covered: zero MFN"
+  },
+  {
+    "hs": "090111",
+    "origin": "ET",
+    "destination": "EU",
+    "mfn_rate": 0.0,
+    "fta_name": "EBA",
+    "fta_rate": 0.0,
+    "notes": "Green coffee typically duty-free for LDCs"
+  },
+  {
+    "hs": "090111",
+    "origin": "BR",
+    "destination": "EU",
+    "mfn_rate": 0.0,
+    "fta_name": null,
+    "fta_rate": null,
+    "notes": "Green coffee 0% MFN into EU"
+  },
+  {
+    "hs": "220421",
+    "origin": "CL",
+    "destination": "EU",
+    "mfn_rate": 32.0,
+    "fta_name": "EU-Chile Association",
+    "fta_rate": 0.0,
+    "notes": "Bottled wine from Chile duty-free under association agreement"
+  },
+  {
+    "hs": "220421",
+    "origin": "US",
+    "destination": "EU",
+    "mfn_rate": 32.0,
+    "fta_name": null,
+    "fta_rate": null,
+    "notes": "MFN applies; excise and VAT on top of customs"
+  },
+  {
+    "hs": "080810",
+    "origin": "NZ",
+    "destination": "EU",
+    "mfn_rate": 9.0,
+    "fta_name": "EU-NZ FTA",
+    "fta_rate": 0.0,
+    "notes": "Tariff-rate quotas may apply seasonally"
+  },
+  {
+    "hs": "720712",
+    "origin": "UA",
+    "destination": "EU",
+    "mfn_rate": 0.0,
+    "fta_name": "EU-Ukraine DCFTA + autonomous measures",
+    "fta_rate": 0.0,
+    "notes": "Temporary trade measures suspend remaining tariffs"
+  },
+  {
+    "hs": "940360",
+    "origin": "VN",
+    "destination": "EU",
+    "mfn_rate": 2.7,
+    "fta_name": "EVFTA",
+    "fta_rate": 0.0,
+    "notes": "Wooden furniture fully liberalised under EVFTA"
+  }
+]

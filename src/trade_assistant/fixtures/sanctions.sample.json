@@ -1,0 +1,122 @@
+[
+  {
+    "id": "SANC-001",
+    "name": "Severnaya Zvezda Shipping LLC",
+    "aliases": ["Northern Star Shipping", "SZ Shipping"],
+    "type": "entity",
+    "program": "EU-MARITIME",
+    "listed_on": "2022-06-03",
+    "country": "RU",
+    "reason": "Transport of restricted dual-use goods"
+  },
+  {
+    "id": "SANC-002",
+    "name": "Blackcrown Energy Holdings",
+    "aliases": ["Blackcrown Energy", "BEH"],
+    "type": "entity",
+    "program": "OFAC-SDN",
+    "listed_on": "2023-01-18",
+    "country": "CY",
+    "reason": "Sanctions evasion front for petroleum trade"
+  },
+  {
+    "id": "SANC-003",
+    "name": "Redline Aviation Services",
+    "aliases": ["Redline Aviation"],
+    "type": "entity",
+    "program": "UK-OFSI",
+    "listed_on": "2022-11-22",
+    "country": "AE",
+    "reason": "Supply of aircraft components to restricted end-users"
+  },
+  {
+    "id": "SANC-004",
+    "name": "Ivan Petrovich Gromov",
+    "aliases": ["I.P. Gromov", "Ivan Gromov"],
+    "type": "person",
+    "program": "EU-CFSP",
+    "listed_on": "2022-02-28",
+    "country": "RU",
+    "reason": "Material support to restricted sector"
+  },
+  {
+    "id": "SANC-005",
+    "name": "Nordic Precision Optics AB",
+    "aliases": ["Nordic Precision", "NPO"],
+    "type": "entity",
+    "program": "OFAC-EAR",
+    "listed_on": "2024-04-05",
+    "country": "SE",
+    "reason": "Export control violation, dual-use optics"
+  },
+  {
+    "id": "SANC-006",
+    "name": "Golden Horizon Trading FZE",
+    "aliases": ["Golden Horizon", "GH Trading"],
+    "type": "entity",
+    "program": "OFAC-SDN",
+    "listed_on": "2023-08-14",
+    "country": "AE",
+    "reason": "Circumvention of Iran sanctions"
+  },
+  {
+    "id": "SANC-007",
+    "name": "Mikhail Andreyevich Sokolov",
+    "aliases": ["M.A. Sokolov"],
+    "type": "person",
+    "program": "UK-OFSI",
+    "listed_on": "2022-04-11",
+    "country": "RU",
+    "reason": "Senior executive of designated entity"
+  },
+  {
+    "id": "SANC-008",
+    "name": "Pyongyang Maritime Group",
+    "aliases": ["PMG"],
+    "type": "entity",
+    "program": "UN-1718",
+    "listed_on": "2019-12-20",
+    "country": "KP",
+    "reason": "Ship-to-ship transfers of sanctioned goods"
+  },
+  {
+    "id": "SANC-009",
+    "name": "Caspian Petrochemical Co",
+    "aliases": ["Caspian Petchem"],
+    "type": "entity",
+    "program": "OFAC-SDN",
+    "listed_on": "2021-10-07",
+    "country": "IR",
+    "reason": "Petrochemical exports generating sanctioned revenue"
+  },
+  {
+    "id": "SANC-010",
+    "name": "Yelena Borisovna Karpova",
+    "aliases": ["Y.B. Karpova"],
+    "type": "person",
+    "program": "EU-CFSP",
+    "listed_on": "2023-02-25",
+    "country": "BY",
+    "reason": "Transfer of restricted equipment"
+  },
+  {
+    "id": "SANC-011",
+    "name": "Silver Wing Logistics Pte Ltd",
+    "aliases": ["Silver Wing Logistics"],
+    "type": "entity",
+    "program": "OFAC-SDN",
+    "listed_on": "2024-01-30",
+    "country": "SG",
+    "reason": "Concealment of end-user for restricted electronics"
+  },
+  {
+    "id": "SANC-012",
+    "name": "Eastern Valley Trading Company",
+    "aliases": ["EVTC", "Eastern Valley"],
+    "type": "entity",
+    "program": "UK-OFSI",
+    "listed_on": "2023-05-09",
+    "country": "HK",
+    "reason": "Front company for sanctioned parent"
+  }
+]
