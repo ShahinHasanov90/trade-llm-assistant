@@ -21,14 +21,20 @@ class AnthropicProvider:
         self,
         model: str = "claude-3-5-sonnet-latest",
         api_key: str | None = None,
-        max_tokens: int = 1024,
-        temperature: float = 0.1,
+        max_tokens: int = 16000,
+        temperature: float | None = None,
+        timeout: float = 120.0,
+        max_retries: int = 3,
     ) -> None:
         self.model = model
         self.api_key = api_key or os.getenv("ANTHROPIC_API_KEY")
         self.max_tokens = max_tokens
+        # Current Claude models reject sampling parameters, so temperature is
+        # only sent when explicitly configured (e.g. for an older model).
         self.temperature = temperature
-        self._client = None
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self._client: Any = None
 
     def _ensure_client(self) -> Any:
         if self._client is not None:
@@ -36,15 +42,20 @@ class AnthropicProvider:
         if not self.api_key:
             raise RuntimeError("ANTHROPIC_API_KEY is not set")
         try:
-            from anthropic import Anthropic
+            from anthropic import AsyncAnthropic
         except ImportError as exc:
             raise RuntimeError(
-                "anthropic package is not installed. Install with pip install 'trade-assistant[anthropic]'"
+                "anthropic package is not installed. "
+                "Install with pip install 'trade-assistant[anthropic]'"
             ) from exc
-        self._client = Anthropic(api_key=self.api_key)
+        # The SDK owns its own async connection pool and retry/backoff policy
+        # (429/5xx/timeouts), configured here once per process.
+        self._client = AsyncAnthropic(
+            api_key=self.api_key, timeout=self.timeout, max_retries=self.max_retries
+        )
         return self._client
 
-    def complete(
+    async def complete(
         self,
         system: str,
         messages: list[Message],
@@ -61,10 +72,11 @@ class AnthropicProvider:
         kwargs: dict[str, Any] = {
             "model": self.model,
             "max_tokens": self.max_tokens,
-            "temperature": self.temperature,
             "system": system,
             "messages": anthropic_messages,
         }
+        if self.temperature is not None:
+            kwargs["temperature"] = self.temperature
         if tools:
             kwargs["tools"] = [
                 {
@@ -75,7 +87,7 @@ class AnthropicProvider:
                 for t in tools
             ]
 
-        response = client.messages.create(**kwargs)
+        response = await client.messages.create(**kwargs)
         text_parts: list[str] = []
         tool_calls: list[ToolCall] = []
         for block in response.content:
@@ -104,3 +116,8 @@ class AnthropicProvider:
             usage=usage,
             finish_reason=getattr(response, "stop_reason", "stop") or "stop",
         )
+
+    async def aclose(self) -> None:
+        if self._client is not None:
+            await self._client.close()
+            self._client = None

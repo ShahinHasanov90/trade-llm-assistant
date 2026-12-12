@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
 from trade_assistant.providers.base import (
     LlmResponse,
@@ -17,9 +18,9 @@ class FakeLlmProvider:
 
     def __init__(self, responses: Iterable[LlmResponse]) -> None:
         self._responses: list[LlmResponse] = list(responses)
-        self.calls: list[dict[str, object]] = []
+        self.calls: list[dict[str, Any]] = []
 
-    def complete(
+    async def complete(
         self,
         system: str,
         messages: list[Message],
@@ -40,6 +41,9 @@ class FakeLlmProvider:
                 finish_reason="stop",
             )
         return self._responses.pop(0)
+
+    async def aclose(self) -> None:
+        return None
 
     @property
     def remaining(self) -> int:

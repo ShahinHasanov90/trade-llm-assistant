@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: trade-llm-assistant
+  labels:
+    app.kubernetes.io/name: trade-llm-assistant
+    app.kubernetes.io/part-of: trade-llm-assistant
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: trade-llm-assistant
+      app.kubernetes.io/component: api

@@ -13,7 +13,8 @@ _DEFAULT_FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "duty_r
 @lru_cache(maxsize=8)
 def _load(fixture_path: str) -> list[dict[str, Any]]:
     with Path(fixture_path).open("r", encoding="utf-8") as f:
-        return json.load(f)
+        rows: list[dict[str, Any]] = json.load(f)
+    return rows
 
 
 def _country(value: str) -> str:

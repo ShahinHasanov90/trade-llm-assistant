@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: trade-llm-assistant
+  labels:
+    app.kubernetes.io/name: trade-llm-assistant
+    app.kubernetes.io/part-of: trade-llm-assistant
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: trade-assistant.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: trade-llm-assistant
+                port:
+                  name: http

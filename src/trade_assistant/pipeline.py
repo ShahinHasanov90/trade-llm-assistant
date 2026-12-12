@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from functools import partial
+from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
+from trade_assistant.concurrency import gather_bounded
 from trade_assistant.providers.base import (
     LlmProvider,
     LlmResponse,
     Message,
     ToolCall,
 )
-from trade_assistant.retrieval.searcher import SearchHit, Searcher
+from trade_assistant.retrieval.searcher import SearchHit, merge_hits
 from trade_assistant.tools.registry import ToolRegistry, default_registry
 
 SYSTEM_PROMPT = (
@@ -25,6 +29,14 @@ SYSTEM_PROMPT = (
     "[source_name#chunk_id] and tool results as [tool:name]. Never invent tariff "
     "rates or HS codes."
 )
+
+
+class Retriever(Protocol):
+    """What the pipeline needs from retrieval (``Searcher`` implements it)."""
+
+    async def search(self, query: str, k: int = 5) -> list[SearchHit]: ...
+
+    async def search_many(self, queries: Sequence[str], k: int = 5) -> list[list[SearchHit]]: ...
 
 
 class Citation(BaseModel):
@@ -48,12 +60,29 @@ class AskResult(BaseModel):
 @dataclass
 class RagPipeline:
     provider: LlmProvider
-    searcher: Searcher | None
+    searcher: Retriever | None
     registry: ToolRegistry = field(default_factory=default_registry)
     top_k: int = 5
     max_context_chars: int = 8000
     max_tool_rounds: int = 3
     system_prompt: str = SYSTEM_PROMPT
+    max_concurrency: int = 4
+
+    async def retrieve(
+        self, question: str, extra_queries: Sequence[str] | None = None
+    ) -> list[SearchHit]:
+        """Retrieve for the question plus optional alternative phrasings.
+
+        Extra queries run concurrently; results are deduplicated by chunk and
+        re-ranked by best score.
+        """
+        if self.searcher is None:
+            return []
+        queries = [question, *(q for q in (extra_queries or []) if q.strip())]
+        if len(queries) == 1:
+            return await self.searcher.search(question, k=self.top_k)
+        per_query = await self.searcher.search_many(queries, k=self.top_k)
+        return merge_hits(per_query, self.top_k)
 
     def _format_context(self, hits: list[SearchHit]) -> str:
         lines: list[str] = []
@@ -69,14 +98,25 @@ class RagPipeline:
             total += len(block)
         return "\n".join(lines)
 
-    def _resolve_tool_calls(
+    async def _resolve_tool_calls(
         self,
         tool_calls: list[ToolCall],
     ) -> tuple[list[Message], list[dict[str, Any]]]:
+        """Execute one round of tool calls concurrently, preserving order.
+
+        Tools are sync functions, so each runs in a worker thread; the
+        semaphore in ``gather_bounded`` caps how many run at once.
+        """
+        results = await gather_bounded(
+            [
+                partial(asyncio.to_thread, self.registry.call, tc.name, tc.arguments)
+                for tc in tool_calls
+            ],
+            self.max_concurrency,
+        )
         tool_messages: list[Message] = []
         records: list[dict[str, Any]] = []
-        for tc in tool_calls:
-            result = self.registry.call(tc.name, tc.arguments)
+        for tc, result in zip(tool_calls, results, strict=True):
             records.append(
                 {
                     "id": tc.id,
@@ -95,10 +135,8 @@ class RagPipeline:
             )
         return tool_messages, records
 
-    def ask(self, question: str) -> AskResult:
-        hits: list[SearchHit] = []
-        if self.searcher is not None:
-            hits = self.searcher.search(question, k=self.top_k)
+    async def ask(self, question: str, extra_queries: Sequence[str] | None = None) -> AskResult:
+        hits = await self.retrieve(question, extra_queries)
         context = self._format_context(hits)
 
         user_content = (
@@ -113,7 +151,7 @@ class RagPipeline:
         final_response: LlmResponse | None = None
         all_tool_records: list[dict[str, Any]] = []
         for _ in range(self.max_tool_rounds + 1):
-            response = self.provider.complete(
+            response = await self.provider.complete(
                 system=self.system_prompt,
                 messages=messages,
                 tools=tools,
@@ -125,7 +163,7 @@ class RagPipeline:
                         content=response.text or "(calling tools)",
                     )
                 )
-                tool_messages, records = self._resolve_tool_calls(response.tool_calls)
+                tool_messages, records = await self._resolve_tool_calls(response.tool_calls)
                 all_tool_records.extend(records)
                 messages.extend(tool_messages)
                 continue

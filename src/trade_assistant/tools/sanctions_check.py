@@ -15,7 +15,8 @@ _WORD_RE = re.compile(r"[A-Za-z0-9]+")
 @lru_cache(maxsize=8)
 def _load(fixture_path: str) -> list[dict[str, Any]]:
     with Path(fixture_path).open("r", encoding="utf-8") as f:
-        return json.load(f)
+        rows: list[dict[str, Any]] = json.load(f)
+    return rows
 
 
 def _tokens(text: str) -> set[str]:
