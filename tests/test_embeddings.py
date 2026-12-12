@@ -159,9 +159,9 @@ async def test_empty_input_makes_no_requests() -> None:
 
 def test_http_embedder_validates_arguments() -> None:
     raw = httpx.AsyncClient()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="batch_size"):
         HttpEmbedder(RetryingClient(raw), batch_size=0)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="max_concurrency"):
         HttpEmbedder(RetryingClient(raw), max_concurrency=0)
 
 
@@ -173,7 +173,7 @@ async def test_hash_embedder_is_deterministic_and_normalised() -> None:
     np.testing.assert_allclose(a, b)
     np.testing.assert_allclose(np.linalg.norm(a, axis=1), 1.0, rtol=1e-6)
     assert emb.model == "hash-32"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="dim"):
         HashEmbedder(dim=0)
 
 

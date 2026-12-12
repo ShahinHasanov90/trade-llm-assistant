@@ -56,8 +56,12 @@ def test_cli_rejects_unknown_provider(offline_env: Path) -> None:
 
 
 def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
-    for var in ("TRADE_ASSISTANT_PROVIDER", "TRADE_ASSISTANT_EMBED_BACKEND",
-                "TRADE_ASSISTANT_EMBED_MODEL", "ANTHROPIC_MODEL"):
+    for var in (
+        "TRADE_ASSISTANT_PROVIDER",
+        "TRADE_ASSISTANT_EMBED_BACKEND",
+        "TRADE_ASSISTANT_EMBED_MODEL",
+        "ANTHROPIC_MODEL",
+    ):
         monkeypatch.delenv(var, raising=False)
     s = Settings.from_env()
     assert s.provider == "fake"
@@ -89,7 +93,7 @@ def test_settings_rejects_unknown_values(
     monkeypatch: pytest.MonkeyPatch, var: str, value: str
 ) -> None:
     monkeypatch.setenv(var, value)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown"):
         Settings.from_env()
 
 
@@ -111,5 +115,5 @@ async def test_build_provider_names(name: str) -> None:
         provider = build_provider(name, Settings.from_env(), RetryingClient(raw))
         assert provider.name == name
         await provider.aclose()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown provider"):
         build_provider("nope", Settings.from_env(), RetryingClient(raw))

@@ -14,6 +14,8 @@ keywords = ["customs", "hs-code", "tariffs", "rag", "llm", "compliance"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -38,8 +40,11 @@ anthropic = ["anthropic>=0.28"]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
-    "ruff>=0.4",
-    "mypy>=1.10",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pyyaml>=6.0",
+    "types-PyYAML",
 ]
 
 [project.scripts]
@@ -49,7 +54,7 @@ trade-assistant = "trade_assistant.cli:cli"
 where = ["src"]
 
 [tool.setuptools.package-data]
-trade_assistant = ["fixtures/*.json", "corpus/*.md"]
+trade_assistant = ["fixtures/*.json", "corpus/*.md", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -64,3 +69,59 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "PIE",
+    "PT",       # pytest style
+    "ASYNC",    # blocking calls inside async code
+    "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+# Optional / untyped third-party packages, all imported lazily.
+module = ["sentence_transformers.*", "faiss.*", "sklearn.*", "openai.*", "anthropic.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Tests are type-checked too, with fixtures/stubs allowed to be looser.
+module = ["tests.*"]
+disallow_untyped_decorators = false
+disallow_any_generics = false
+warn_return_any = false
+
+[tool.coverage.run]
+source = ["trade_assistant"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "\\.\\.\\.",
+]

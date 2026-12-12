@@ -132,9 +132,7 @@ async def test_pipeline_stops_at_tool_round_budget() -> None:
 
 async def test_pipeline_context_is_capped() -> None:
     big_text = "word " * 5000
-    searcher = StubSearcher(
-        hits=[_hit("big.md", i, big_text, 1.0 - i * 0.1) for i in range(5)]
-    )
+    searcher = StubSearcher(hits=[_hit("big.md", i, big_text, 1.0 - i * 0.1) for i in range(5)])
     fake = FakeLlmProvider(responses=[LlmResponse(text="ok")])
     pipeline = RagPipeline(
         provider=fake,

@@ -75,12 +75,11 @@ class Searcher:
 
     def load(self) -> None:
         """Load vectors/records/ANN index from disk (idempotent, thread-safe)."""
-        if self._records is not None:
+        if self.is_loaded:
             return
         with self._load_lock:
-            if self._records is not None:
-                return
-            self._load_unlocked()
+            if not self.is_loaded:  # double-checked: another thread may have won
+                self._load_unlocked()
 
     def _load_unlocked(self) -> None:
         if not self.index_path.exists():
@@ -102,7 +101,7 @@ class Searcher:
                 self._faiss_index = None
         if self._faiss_index is None and sklearn_path.exists():
             with sklearn_path.open("rb") as f:
-                self._sklearn_index = pickle.load(f)  # noqa: S301 - index we wrote ourselves
+                self._sklearn_index = pickle.load(f)  # trusted: written by Indexer
 
         self._vectors = vectors
         self._meta = meta
@@ -141,7 +140,8 @@ class Searcher:
 
     def search_vector(self, q_vec: FloatArray, k: int = 5) -> list[SearchHit]:
         self.load()
-        assert self._records is not None and self._vectors is not None
+        assert self._records is not None
+        assert self._vectors is not None
         k = min(k, len(self._records))
         if k <= 0:
             return []

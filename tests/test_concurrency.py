@@ -113,7 +113,7 @@ async def test_multiple_failures_are_all_reported() -> None:
 
 async def test_empty_input_and_invalid_limit() -> None:
     assert await gather_bounded([], limit=3) == []
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="limit"):
         await gather_bounded([Tracker().job(0)], limit=0)
 
 

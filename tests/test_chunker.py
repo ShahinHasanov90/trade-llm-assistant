@@ -22,9 +22,9 @@ def test_chunk_text_basic_split() -> None:
 
 
 def test_chunk_text_rejects_bad_overlap() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="overlap"):
         chunk_text("hello world", source="s", chunk_tokens=10, overlap=10)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="chunk_tokens"):
         chunk_text("hello world", source="s", chunk_tokens=0, overlap=0)
 
 

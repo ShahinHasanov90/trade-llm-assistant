@@ -42,9 +42,7 @@ def hs_lookup(code: str, fixture_path: Path | None = None) -> dict[str, Any]:
             }
 
     prefix_hits = [
-        entry
-        for key, entry in table.items()
-        if normalized and key.startswith(normalized[:4])
+        entry for key, entry in table.items() if normalized and key.startswith(normalized[:4])
     ]
     if prefix_hits:
         return {"status": "partial", "candidates": prefix_hits[:5]}

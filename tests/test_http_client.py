@@ -161,7 +161,7 @@ def test_backoff_jitter_stays_within_bounds() -> None:
 
 
 def test_retry_policy_validates_attempts() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="max_attempts"):
         RetryPolicy(max_attempts=0)
 
 

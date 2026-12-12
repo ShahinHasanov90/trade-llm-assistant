@@ -154,9 +154,12 @@ async def test_dimension_mismatch_is_a_clear_error(built_index: Path) -> None:
 
 async def test_searcher_reports_load_state(built_index: Path) -> None:
     searcher = Searcher(built_index, embedder=stub_embedder(16))
-    assert not searcher.is_loaded and searcher.num_records == 0
+    before = (searcher.is_loaded, searcher.num_records)
     await searcher.aload()
-    assert searcher.is_loaded and searcher.num_records >= 3
+    after = (searcher.is_loaded, searcher.num_records)
+    assert before == (False, 0)
+    assert after[0] is True
+    assert after[1] >= 3
     assert searcher.meta["embedding_model"] == "stub"
 
 
@@ -177,7 +180,8 @@ async def test_sklearn_fallback_without_faiss(
     monkeypatch.setitem(sys.modules, "faiss", None)
     out = tmp_path / "idx-sk"
     await Indexer(embedder=stub_embedder(16), chunk_tokens=30, overlap=5).build(corpus_dir, out)
-    assert (out / "sklearn.pkl").exists() and not (out / "index.faiss").exists()
+    assert (out / "sklearn.pkl").exists()
+    assert not (out / "index.faiss").exists()
 
     searcher = Searcher(out, embedder=stub_embedder(16))
     hits = await searcher.search("cellular phones chapter 85", k=2)
@@ -191,7 +195,8 @@ async def test_brute_force_fallback_without_ann_index(built_index: Path) -> None
         (built_index / name).unlink(missing_ok=True)
     searcher = Searcher(built_index, embedder=stub_embedder(16))
     hits = await searcher.search("motor cars chapter 87", k=1)
-    assert searcher._faiss_index is None and searcher._sklearn_index is None
+    assert searcher._faiss_index is None
+    assert searcher._sklearn_index is None
     assert hits[0].source == "c.md"
 
 
@@ -200,5 +205,5 @@ async def test_indexer_rejects_empty_or_missing_corpus(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         await indexer.build(tmp_path / "nope", tmp_path / "idx")
     (tmp_path / "empty").mkdir()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="No chunks"):
         await indexer.build(tmp_path / "empty", tmp_path / "idx")

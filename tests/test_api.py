@@ -203,8 +203,11 @@ def _settings(index_path: Path, provider: str = "fake") -> Settings:
     )
 
 
+CORPUS = Path(__file__).resolve().parent.parent / "src" / "trade_assistant" / "corpus"
+
+
 async def _build_hash_index(path: Path) -> None:
-    corpus = Path(__file__).resolve().parent.parent / "src" / "trade_assistant" / "corpus"
+    corpus = CORPUS
     await Indexer(embedder=HashEmbedder(), chunk_tokens=120, overlap=20).build(corpus, path)
 
 

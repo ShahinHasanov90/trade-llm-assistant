@@ -71,9 +71,7 @@ class Settings:
             os.getenv("TRADE_ASSISTANT_INDEX", str(_PACKAGE_ROOT.parent.parent / "index"))
         )
         corpus_dir = Path(os.getenv("TRADE_ASSISTANT_CORPUS", str(_PACKAGE_ROOT / "corpus")))
-        fixtures_dir = Path(
-            os.getenv("TRADE_ASSISTANT_FIXTURES", str(_PACKAGE_ROOT / "fixtures"))
-        )
+        fixtures_dir = Path(os.getenv("TRADE_ASSISTANT_FIXTURES", str(_PACKAGE_ROOT / "fixtures")))
 
         return cls(
             provider=provider,
@@ -94,8 +92,7 @@ class Settings:
             llama_model=os.getenv("LLAMA_MODEL", "llama-3.1-8b-instruct"),
             embed_backend=embed_backend,
             embed_base_url=os.getenv("TRADE_ASSISTANT_EMBED_URL", "https://api.openai.com"),
-            embed_api_key=os.getenv("TRADE_ASSISTANT_EMBED_API_KEY")
-            or os.getenv("OPENAI_API_KEY"),
+            embed_api_key=os.getenv("TRADE_ASSISTANT_EMBED_API_KEY") or os.getenv("OPENAI_API_KEY"),
             embed_batch_size=_int("TRADE_ASSISTANT_EMBED_BATCH_SIZE", 64),
             max_concurrency=_int("TRADE_ASSISTANT_MAX_CONCURRENCY", 4),
             http_connect_timeout=_float("TRADE_ASSISTANT_HTTP_CONNECT_TIMEOUT", 5.0),

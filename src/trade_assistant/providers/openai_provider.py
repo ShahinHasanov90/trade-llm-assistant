@@ -95,9 +95,7 @@ class OpenAIProvider:
                 args = json.loads(tc.function.arguments or "{}")
             except json.JSONDecodeError:
                 args = {}
-            tool_calls.append(
-                ToolCall(id=tc.id, name=tc.function.name, arguments=args)
-            )
+            tool_calls.append(ToolCall(id=tc.id, name=tc.function.name, arguments=args))
         usage_obj = getattr(response, "usage", None)
         usage = Usage(
             prompt_tokens=getattr(usage_obj, "prompt_tokens", 0) or 0,

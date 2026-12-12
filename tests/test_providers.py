@@ -177,7 +177,8 @@ async def test_anthropic_provider_payload_and_parsing_with_stub_sdk() -> None:
     assert resp.finish_reason == "tool_use"
 
     await provider.aclose()
-    assert client.closed and provider._client is None
+    assert client.closed
+    assert provider._client is None
 
 
 async def test_anthropic_provider_sends_temperature_only_when_configured() -> None:
@@ -219,7 +220,8 @@ async def test_openai_provider_payload_and_parsing_with_stub_sdk() -> None:
 
     sent = recorder.kwargs["messages"]
     assert sent[0] == {"role": "system", "content": "sys"}
-    assert sent[1]["tool_call_id"] == "c0" and sent[1]["name"] == "hs_lookup"
+    assert sent[1]["tool_call_id"] == "c0"
+    assert sent[1]["name"] == "hs_lookup"
     assert recorder.kwargs["tools"][0]["function"]["name"] == "sanctions_check"
     assert resp.text == "answer"
     assert resp.tool_calls[0].arguments == {}

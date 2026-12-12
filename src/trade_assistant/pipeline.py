@@ -135,9 +135,7 @@ class RagPipeline:
             )
         return tool_messages, records
 
-    async def ask(
-        self, question: str, extra_queries: Sequence[str] | None = None
-    ) -> AskResult:
+    async def ask(self, question: str, extra_queries: Sequence[str] | None = None) -> AskResult:
         hits = await self.retrieve(question, extra_queries)
         context = self._format_context(hits)
 

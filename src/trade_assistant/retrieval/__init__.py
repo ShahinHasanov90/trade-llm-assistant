@@ -12,15 +12,15 @@ from trade_assistant.retrieval.searcher import Searcher, SearchHit, merge_hits
 
 __all__ = [
     "Chunk",
-    "chunk_markdown",
-    "chunk_text",
     "Embedder",
     "HashEmbedder",
     "HttpEmbedder",
-    "SentenceTransformerEmbedder",
-    "Indexer",
     "IndexRecord",
-    "Searcher",
+    "Indexer",
     "SearchHit",
+    "Searcher",
+    "SentenceTransformerEmbedder",
+    "chunk_markdown",
+    "chunk_text",
     "merge_hits",
 ]
