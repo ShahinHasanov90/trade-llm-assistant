@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Annotated, Any
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -47,10 +48,11 @@ def _status_for(exc: BaseException) -> tuple[int, str]:
 
 def _runtime_lifespan(
     settings_factory: Callable[[], Settings],
+    transport: httpx.AsyncBaseTransport | None,
 ) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with open_runtime(settings_factory()) as runtime:
+        async with open_runtime(settings_factory(), transport=transport) as runtime:
             app.state.pipeline = runtime.pipeline
             yield
         app.state.pipeline = None
@@ -79,17 +81,19 @@ def get_pipeline(request: Request) -> RagPipeline:
 def create_app(
     pipeline: RagPipeline | None = None,
     settings_factory: Callable[[], Settings] = Settings.from_env,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     """Build the app.
 
     With ``pipeline`` given (tests), it is used as-is and its lifecycle is the
     caller's. Otherwise the lifespan creates one shared ``httpx.AsyncClient``,
     the provider and the searcher, and closes them on shutdown.
+    ``transport`` is a test hook (``httpx.MockTransport``) for that client.
     """
     lifespan = (
         _static_lifespan(pipeline)
         if pipeline is not None
-        else _runtime_lifespan(settings_factory)
+        else _runtime_lifespan(settings_factory, transport)
     )
     app = FastAPI(title="trade-llm-assistant", version=__version__, lifespan=lifespan)
     app.state.pipeline = None

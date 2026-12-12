@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
+
+import pytest
 
 from trade_assistant.pipeline import RagPipeline
-from trade_assistant.providers.base import LlmResponse, ToolCall, Usage
+from trade_assistant.providers.base import LlmResponse, ToolCall, ToolSpec, Usage
 from trade_assistant.providers.fake import FakeLlmProvider
 from trade_assistant.retrieval.searcher import SearchHit
-from trade_assistant.tools.registry import default_registry
+from trade_assistant.tools.registry import ToolRegistry, default_registry
 
 
 @dataclass
@@ -141,3 +145,66 @@ async def test_pipeline_context_is_capped() -> None:
     await pipeline.ask("anything")
     user_msg = fake.calls[0]["messages"][0]["content"]
     assert len(user_msg) < 4000
+
+
+async def test_pipeline_merges_alternative_queries() -> None:
+    class MultiSearcher:
+        def __init__(self) -> None:
+            self.queries: list[str] = []
+
+        async def search(self, query: str, k: int = 5) -> list[SearchHit]:
+            raise AssertionError("search_many should be used for multiple queries")
+
+        async def search_many(self, queries: Sequence[str], k: int = 5) -> list[list[SearchHit]]:
+            self.queries = list(queries)
+            return [
+                [_hit("a.md", 0, "a", 0.5), _hit("b.md", 1, "b", 0.4)],
+                [_hit("a.md", 0, "a", 0.9), _hit("c.md", 2, "c", 0.3)],
+            ]
+
+    searcher = MultiSearcher()
+    fake = FakeLlmProvider(responses=[LlmResponse(text="ok")])
+    pipeline = RagPipeline(provider=fake, searcher=searcher, top_k=2)
+    result = await pipeline.ask("q1", extra_queries=["q2", "   "])
+
+    assert searcher.queries == ["q1", "q2"]  # blank phrasings dropped
+    assert [(r["source"], r["score"]) for r in result.retrieved] == [("a.md", 0.9), ("b.md", 0.4)]
+
+
+async def test_pipeline_runs_tool_calls_of_one_round_concurrently() -> None:
+    # Both tools wait on a 2-party barrier: this only completes if they run
+    # at the same time. Sequential execution would raise BrokenBarrierError.
+    barrier = threading.Barrier(2, timeout=5)
+
+    def meet(tag: str) -> dict[str, Any]:
+        barrier.wait()
+        return {"status": "ok", "tag": tag}
+
+    registry = ToolRegistry()
+    registry.register(ToolSpec(name="meet", description="sync point"), meet)
+    calls = [ToolCall(id=f"c{i}", name="meet", arguments={"tag": f"t{i}"}) for i in range(2)]
+    fake = FakeLlmProvider(
+        responses=[LlmResponse(text="", tool_calls=calls), LlmResponse(text="done")]
+    )
+    pipeline = RagPipeline(provider=fake, searcher=None, registry=registry, max_concurrency=2)
+    result = await pipeline.ask("q")
+
+    assert result.answer == "done"
+    assert [r["result"]["tag"] for r in result.tool_calls] == ["t0", "t1"]  # input order kept
+    tool_msgs = [m for m in fake.calls[1]["messages"] if m["role"] == "tool"]
+    assert [m["tool_call_id"] for m in tool_msgs] == ["c0", "c1"]
+
+
+async def test_pipeline_tool_exception_propagates_as_group() -> None:
+    def explode() -> dict[str, Any]:
+        raise RuntimeError("fixture missing")
+
+    registry = ToolRegistry()
+    registry.register(ToolSpec(name="explode", description="x"), explode)
+    fake = FakeLlmProvider(
+        responses=[LlmResponse(text="", tool_calls=[ToolCall(id="1", name="explode")])]
+    )
+    pipeline = RagPipeline(provider=fake, searcher=None, registry=registry)
+    with pytest.raises(ExceptionGroup) as info:
+        await pipeline.ask("q")
+    assert info.group_contains(RuntimeError, match="fixture missing")

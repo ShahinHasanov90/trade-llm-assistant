@@ -57,6 +57,9 @@ python_files = ["test_*.py"]
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "faiss: needs faiss-cpu; skipped automatically when it is not installed",
+]
 
 [tool.ruff]
 line-length = 100

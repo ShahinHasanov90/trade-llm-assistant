@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import json
+import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from trade_assistant.retrieval.embeddings import SentenceTransformerEmbedder
+from trade_assistant.http_client import UpstreamError
+from trade_assistant.retrieval.embeddings import (
+    FloatArray,
+    HashEmbedder,
+    SentenceTransformerEmbedder,
+)
 from trade_assistant.retrieval.indexer import Indexer
-from trade_assistant.retrieval.searcher import Searcher
+from trade_assistant.retrieval.searcher import Searcher, SearchHit, merge_hits
 
 
 class StubEncoder:
@@ -102,3 +109,96 @@ async def test_searcher_missing_index_raises(tmp_path: Path) -> None:
     searcher = Searcher(tmp_path / "does-not-exist", embedder=stub_embedder())
     with pytest.raises(FileNotFoundError):
         await searcher.search("test")
+
+
+async def test_search_many_runs_queries_and_keeps_order(built_index: Path) -> None:
+    searcher = Searcher(built_index, embedder=stub_embedder(16), max_concurrency=2)
+    results = await searcher.search_many(
+        ["leather boots chapter 64", "cellular phones chapter 85", "motor cars chapter 87"], k=1
+    )
+    assert [r[0].source for r in results] == ["a.md", "b.md", "c.md"]
+
+
+async def test_search_many_failure_raises_exception_group(built_index: Path) -> None:
+    class FlakyEmbedder:
+        model = "flaky"
+
+        def __init__(self) -> None:
+            self.inner = stub_embedder(16)
+
+        async def embed(self, texts: Sequence[str]) -> FloatArray:
+            if "bad" in texts[0]:
+                raise UpstreamError("embedding service down", status_code=503)
+            return await self.inner.embed(texts)
+
+    searcher = Searcher(built_index, embedder=FlakyEmbedder())
+    with pytest.raises(ExceptionGroup) as info:
+        await searcher.search_many(["good query", "bad query"], k=1)
+    assert info.group_contains(UpstreamError)
+
+
+def test_merge_hits_dedupes_and_keeps_best_score() -> None:
+    def hit(src: str, cid: int, score: float) -> SearchHit:
+        return SearchHit(source=src, chunk_id=cid, text="t", heading=None, score=score)
+
+    merged = merge_hits([[hit("a", 0, 0.2), hit("b", 0, 0.5)], [hit("a", 0, 0.9)]], k=5)
+    assert [(h.source, h.score) for h in merged] == [("a", 0.9), ("b", 0.5)]
+    assert merge_hits([[hit("a", 0, 0.2), hit("b", 0, 0.5)]], k=1)[0].source == "b"
+
+
+async def test_dimension_mismatch_is_a_clear_error(built_index: Path) -> None:
+    searcher = Searcher(built_index, embedder=stub_embedder(8))
+    with pytest.raises(ValueError, match="does not match index dimension"):
+        await searcher.search("leather")
+
+
+async def test_searcher_reports_load_state(built_index: Path) -> None:
+    searcher = Searcher(built_index, embedder=stub_embedder(16))
+    assert not searcher.is_loaded and searcher.num_records == 0
+    await searcher.aload()
+    assert searcher.is_loaded and searcher.num_records >= 3
+    assert searcher.meta["embedding_model"] == "stub"
+
+
+@pytest.mark.faiss
+async def test_faiss_backend_is_used_when_installed(built_index: Path) -> None:
+    assert (built_index / "index.faiss").exists()
+    searcher = Searcher(built_index, embedder=stub_embedder(16))
+    hits = await searcher.search("leather boots chapter 64", k=2)
+    assert searcher._faiss_index is not None
+    assert hits[0].source == "a.md"
+
+
+async def test_sklearn_fallback_without_faiss(
+    tmp_path: Path, corpus_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A None entry in sys.modules makes `import faiss` raise ImportError,
+    # exercising the fallback even where faiss-cpu is installed.
+    monkeypatch.setitem(sys.modules, "faiss", None)
+    out = tmp_path / "idx-sk"
+    await Indexer(embedder=stub_embedder(16), chunk_tokens=30, overlap=5).build(corpus_dir, out)
+    assert (out / "sklearn.pkl").exists() and not (out / "index.faiss").exists()
+
+    searcher = Searcher(out, embedder=stub_embedder(16))
+    hits = await searcher.search("cellular phones chapter 85", k=2)
+    assert searcher._sklearn_index is not None
+    assert hits[0].source == "b.md"
+    assert hits[0].score >= hits[1].score
+
+
+async def test_brute_force_fallback_without_ann_index(built_index: Path) -> None:
+    for name in ("index.faiss", "sklearn.pkl"):
+        (built_index / name).unlink(missing_ok=True)
+    searcher = Searcher(built_index, embedder=stub_embedder(16))
+    hits = await searcher.search("motor cars chapter 87", k=1)
+    assert searcher._faiss_index is None and searcher._sklearn_index is None
+    assert hits[0].source == "c.md"
+
+
+async def test_indexer_rejects_empty_or_missing_corpus(tmp_path: Path) -> None:
+    indexer = Indexer(embedder=HashEmbedder())
+    with pytest.raises(FileNotFoundError):
+        await indexer.build(tmp_path / "nope", tmp_path / "idx")
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(ValueError):
+        await indexer.build(tmp_path / "empty", tmp_path / "idx")
