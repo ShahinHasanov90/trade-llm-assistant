@@ -19,7 +19,6 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "sentence-transformers>=2.7",
     "scikit-learn>=1.4",
     "fastapi>=0.110",
     "uvicorn>=0.29",
@@ -30,12 +29,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Local sentence-transformers embeddings (pulls in torch). The container image
+# omits it and uses the HTTP embeddings backend instead.
+local = ["sentence-transformers>=2.7"]
 faiss = ["faiss-cpu>=1.7"]
 openai = ["openai>=1.30"]
 anthropic = ["anthropic>=0.28"]
 dev = [
     "pytest>=8.0",
-    "pytest-asyncio>=0.23",
+    "pytest-asyncio>=0.24",
     "ruff>=0.4",
     "mypy>=1.10",
 ]
@@ -53,6 +55,8 @@ trade_assistant = ["fixtures/*.json", "corpus/*.md"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

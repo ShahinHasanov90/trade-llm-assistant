@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from trade_assistant.pipeline import RagPipeline
@@ -15,15 +16,18 @@ from trade_assistant.tools.registry import default_registry
 class StubSearcher:
     hits: list[SearchHit]
 
-    def search(self, query: str, k: int = 5) -> list[SearchHit]:
+    async def search(self, query: str, k: int = 5) -> list[SearchHit]:
         return self.hits[:k]
+
+    async def search_many(self, queries: Sequence[str], k: int = 5) -> list[list[SearchHit]]:
+        return [self.hits[:k] for _ in queries]
 
 
 def _hit(source: str, chunk_id: int, text: str, score: float) -> SearchHit:
     return SearchHit(source=source, chunk_id=chunk_id, text=text, heading=None, score=score)
 
 
-def test_pipeline_returns_answer_with_citations() -> None:
+async def test_pipeline_returns_answer_with_citations() -> None:
     searcher = StubSearcher(
         hits=[
             _hit("fta_rules.md", 0, "Origin principles and proof of origin.", 0.9),
@@ -40,7 +44,7 @@ def test_pipeline_returns_answer_with_citations() -> None:
         ]
     )
     pipeline = RagPipeline(provider=fake, searcher=searcher, top_k=2)
-    result = pipeline.ask("Duty for 6403.91 from VN to EU?")
+    result = await pipeline.ask("Duty for 6403.91 from VN to EU?")
 
     assert result.question.startswith("Duty for")
     assert "EVFTA" in result.answer
@@ -50,7 +54,7 @@ def test_pipeline_returns_answer_with_citations() -> None:
     assert len(fake.calls) == 1
 
 
-def test_pipeline_resolves_tool_calls() -> None:
+async def test_pipeline_resolves_tool_calls() -> None:
     searcher = StubSearcher(hits=[_hit("fta_rules.md", 0, "Rules of origin.", 0.7)])
     fake = FakeLlmProvider(
         responses=[
@@ -76,7 +80,7 @@ def test_pipeline_resolves_tool_calls() -> None:
         registry=default_registry(),
         top_k=1,
     )
-    result = pipeline.ask("What duty applies to 640391 from VN to EU?")
+    result = await pipeline.ask("What duty applies to 640391 from VN to EU?")
 
     assert len(result.tool_calls) == 1
     assert result.tool_calls[0]["name"] == "duty_rate_lookup"
@@ -87,12 +91,12 @@ def test_pipeline_resolves_tool_calls() -> None:
     assert len(fake.calls) == 2
 
 
-def test_pipeline_works_without_searcher() -> None:
+async def test_pipeline_works_without_searcher() -> None:
     fake = FakeLlmProvider(
         responses=[LlmResponse(text="I cannot answer without context.", tool_calls=[])]
     )
     pipeline = RagPipeline(provider=fake, searcher=None, top_k=3)
-    result = pipeline.ask("anything")
+    result = await pipeline.ask("anything")
 
     assert result.answer == "I cannot answer without context."
     assert result.citations == []
@@ -100,7 +104,7 @@ def test_pipeline_works_without_searcher() -> None:
     assert fake.calls[0]["messages"][0]["content"].count("no retrieved context") == 1
 
 
-def test_pipeline_stops_at_tool_round_budget() -> None:
+async def test_pipeline_stops_at_tool_round_budget() -> None:
     searcher = StubSearcher(hits=[])
     looping_response = LlmResponse(
         text="calling again",
@@ -115,14 +119,14 @@ def test_pipeline_stops_at_tool_round_budget() -> None:
         registry=default_registry(),
         max_tool_rounds=2,
     )
-    result = pipeline.ask("loop forever?")
+    result = await pipeline.ask("loop forever?")
 
     assert fake.remaining >= 0
     assert "budget" in result.answer.lower() or result.answer == "calling again"
     assert len(result.tool_calls) <= 3
 
 
-def test_pipeline_context_is_capped() -> None:
+async def test_pipeline_context_is_capped() -> None:
     big_text = "word " * 5000
     searcher = StubSearcher(
         hits=[_hit("big.md", i, big_text, 1.0 - i * 0.1) for i in range(5)]
@@ -134,6 +138,6 @@ def test_pipeline_context_is_capped() -> None:
         top_k=5,
         max_context_chars=2000,
     )
-    pipeline.ask("anything")
+    await pipeline.ask("anything")
     user_msg = fake.calls[0]["messages"][0]["content"]
     assert len(user_msg) < 4000

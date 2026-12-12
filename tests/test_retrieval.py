@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from trade_assistant.retrieval.embeddings import SentenceTransformerEmbedder
 from trade_assistant.retrieval.indexer import Indexer
 from trade_assistant.retrieval.searcher import Searcher
 
@@ -55,12 +56,16 @@ def corpus_dir(tmp_path: Path) -> Path:
     return d
 
 
+def stub_embedder(dim: int = 16) -> SentenceTransformerEmbedder:
+    """The real local-embedder wrapper around a stub encoder (no model download)."""
+    return SentenceTransformerEmbedder(model="stub", encoder=StubEncoder(dim=dim))
+
+
 @pytest.fixture
-def built_index(tmp_path: Path, corpus_dir: Path) -> Path:
-    indexer = Indexer(chunk_tokens=30, overlap=5)
-    indexer._encoder = StubEncoder(dim=16)
+async def built_index(tmp_path: Path, corpus_dir: Path) -> Path:
+    indexer = Indexer(embedder=stub_embedder(16), chunk_tokens=30, overlap=5)
     out = tmp_path / "idx"
-    count = indexer.build(corpus_dir, out)
+    count = await indexer.build(corpus_dir, out)
     assert count >= 3
     return out
 
@@ -76,26 +81,24 @@ def test_indexer_persists_expected_files(built_index: Path) -> None:
     assert all("source" in r and "text" in r for r in records)
 
 
-def test_searcher_returns_top_k_hits(built_index: Path) -> None:
-    encoder = StubEncoder(dim=16)
-    searcher = Searcher(built_index, encoder=encoder)
-    hits = searcher.search("leather boots chapter 64", k=2)
+async def test_searcher_returns_top_k_hits(built_index: Path) -> None:
+    searcher = Searcher(built_index, embedder=stub_embedder(16))
+    hits = await searcher.search("leather boots chapter 64", k=2)
     assert len(hits) == 2
     assert hits[0].source == "a.md"
     assert hits[0].score >= hits[1].score
 
 
-def test_searcher_k_respects_index_size(built_index: Path) -> None:
-    encoder = StubEncoder(dim=16)
-    searcher = Searcher(built_index, encoder=encoder)
-    all_hits = searcher.search("cars chapter 87", k=100)
+async def test_searcher_k_respects_index_size(built_index: Path) -> None:
+    searcher = Searcher(built_index, embedder=stub_embedder(16))
+    all_hits = await searcher.search("cars chapter 87", k=100)
     records = json.loads((built_index / "records.json").read_text())
     assert len(all_hits) == len(records)
-    zero_hits = searcher.search("anything", k=0)
+    zero_hits = await searcher.search("anything", k=0)
     assert zero_hits == []
 
 
-def test_searcher_missing_index_raises(tmp_path: Path) -> None:
-    searcher = Searcher(tmp_path / "does-not-exist", encoder=StubEncoder())
+async def test_searcher_missing_index_raises(tmp_path: Path) -> None:
+    searcher = Searcher(tmp_path / "does-not-exist", embedder=stub_embedder())
     with pytest.raises(FileNotFoundError):
-        searcher.search("test")
+        await searcher.search("test")

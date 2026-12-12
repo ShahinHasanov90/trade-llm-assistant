@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import pickle
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
 from trade_assistant.retrieval.chunker import Chunk, chunk_markdown
+from trade_assistant.retrieval.embeddings import (
+    Embedder,
+    FloatArray,
+    SentenceTransformerEmbedder,
+)
 
 
 @dataclass
@@ -24,27 +29,21 @@ class IndexRecord:
 class Indexer:
     def __init__(
         self,
-        embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
+        embedder: Embedder | None = None,
         chunk_tokens: int = 400,
         overlap: int = 40,
+        embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
     ) -> None:
-        self.embedding_model_name = embedding_model
+        self.embedder: Embedder = embedder or SentenceTransformerEmbedder(embedding_model)
         self.chunk_tokens = chunk_tokens
         self.overlap = overlap
-        self._encoder: Any = None
 
-    def _encoder_instance(self) -> Any:
-        if self._encoder is not None:
-            return self._encoder
-        from sentence_transformers import SentenceTransformer
+    @property
+    def embedding_model_name(self) -> str:
+        return self.embedder.model
 
-        self._encoder = SentenceTransformer(self.embedding_model_name)
-        return self._encoder
-
-    def embed(self, texts: list[str]) -> np.ndarray:
-        encoder = self._encoder_instance()
-        vectors = encoder.encode(texts, normalize_embeddings=True, convert_to_numpy=True)
-        return np.asarray(vectors, dtype=np.float32)
+    async def embed(self, texts: list[str]) -> FloatArray:
+        return await self.embedder.embed(texts)
 
     def collect_chunks(self, corpus_dir: Path) -> list[Chunk]:
         if not corpus_dir.exists():
@@ -56,23 +55,23 @@ class Indexer:
             )
         return chunks
 
-    def build(self, corpus_dir: Path, index_path: Path) -> int:
-        chunks = self.collect_chunks(corpus_dir)
+    async def build(self, corpus_dir: Path, index_path: Path) -> int:
+        chunks = await asyncio.to_thread(self.collect_chunks, corpus_dir)
         if not chunks:
             raise ValueError(f"No chunks produced from {corpus_dir}")
         texts = [c.text for c in chunks]
-        vectors = self.embed(texts)
+        vectors = await self.embed(texts)
         records = [
             IndexRecord(source=c.source, chunk_id=c.chunk_id, text=c.text, heading=c.heading)
             for c in chunks
         ]
-        self._persist(index_path, vectors, records)
+        await asyncio.to_thread(self._persist, index_path, vectors, records)
         return len(records)
 
     def _persist(
         self,
         index_path: Path,
-        vectors: np.ndarray,
+        vectors: FloatArray,
         records: list[IndexRecord],
     ) -> None:
         index_path.mkdir(parents=True, exist_ok=True)

@@ -23,11 +23,15 @@ class OpenAIProvider:
         model: str = "gpt-4o-mini",
         api_key: str | None = None,
         temperature: float = 0.1,
+        timeout: float = 60.0,
+        max_retries: int = 3,
     ) -> None:
         self.model = model
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
         self.temperature = temperature
-        self._client = None
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self._client: Any = None
 
     def _ensure_client(self) -> Any:
         if self._client is not None:
@@ -35,15 +39,20 @@ class OpenAIProvider:
         if not self.api_key:
             raise RuntimeError("OPENAI_API_KEY is not set")
         try:
-            from openai import OpenAI
+            from openai import AsyncOpenAI
         except ImportError as exc:
             raise RuntimeError(
-                "openai package is not installed. Install with pip install 'trade-assistant[openai]'"
+                "openai package is not installed. "
+                "Install with pip install 'trade-assistant[openai]'"
             ) from exc
-        self._client = OpenAI(api_key=self.api_key)
+        # The SDK owns its own async connection pool and retry/backoff policy
+        # (429/5xx/timeouts), configured here once per process.
+        self._client = AsyncOpenAI(
+            api_key=self.api_key, timeout=self.timeout, max_retries=self.max_retries
+        )
         return self._client
 
-    def complete(
+    async def complete(
         self,
         system: str,
         messages: list[Message],
@@ -77,7 +86,7 @@ class OpenAIProvider:
                 for t in tools
             ]
 
-        response = client.chat.completions.create(**kwargs)
+        response = await client.chat.completions.create(**kwargs)
         choice = response.choices[0]
         msg = choice.message
         tool_calls: list[ToolCall] = []
@@ -101,3 +110,8 @@ class OpenAIProvider:
             usage=usage,
             finish_reason=choice.finish_reason or "stop",
         )
+
+    async def aclose(self) -> None:
+        if self._client is not None:
+            await self._client.close()
+            self._client = None

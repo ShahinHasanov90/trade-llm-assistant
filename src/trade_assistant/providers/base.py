@@ -43,11 +43,20 @@ class LlmResponse(BaseModel):
 
 @runtime_checkable
 class LlmProvider(Protocol):
+    """Async chat-completion provider.
+
+    Implementations must not create a network client per call: they either
+    receive the shared ``RetryingClient`` or lazily create one SDK client and
+    release it in ``aclose``.
+    """
+
     name: str
 
-    def complete(
+    async def complete(
         self,
         system: str,
         messages: list[Message],
         tools: list[ToolSpec] | None = None,
     ) -> LlmResponse: ...
+
+    async def aclose(self) -> None: ...
