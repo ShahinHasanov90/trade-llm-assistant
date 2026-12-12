@@ -59,3 +59,58 @@ jobs:
           path: |
             coverage.xml
             pytest-junit.xml
+
+  manifests:
+    name: kubernetes manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validators
+        run: pip install yamllint kubernetes-validate
+
+      - name: yamllint
+        run: yamllint deploy .github
+
+      - name: Render overlays with kustomize (kubectl built-in)
+        run: |
+          mkdir -p rendered
+          for overlay in dev openshift; do
+            kubectl kustomize "deploy/k8s/overlays/${overlay}" > "rendered/${overlay}.yaml"
+            echo "--- ${overlay}: $(grep -c '^kind:' "rendered/${overlay}.yaml") objects"
+          done
+
+      - name: Schema-validate rendered manifests (strict)
+        # Route is an OpenShift CRD: reported as "no schema" and skipped.
+        run: kubernetes-validate --strict rendered/dev.yaml rendered/openshift.yaml
+
+  docker:
+    name: docker build + OpenShift-style smoke test
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: trade-llm-assistant:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test (arbitrary UID, gid 0, read-only rootfs)
+        run: scripts/smoke_container.sh trade-llm-assistant:ci
+
+      - name: Image size
+        run: docker image ls trade-llm-assistant:ci

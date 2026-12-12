@@ -1,0 +1,53 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Local cluster (kind / minikube / k3d) with an NGINX ingress controller.
+# Runs fully offline: fake LLM provider + deterministic hash embeddings,
+# so no Secret is required.
+namespace: trade-assistant-dev
+
+resources:
+  - ../../base
+  - ingress.yaml
+
+images:
+  - name: trade-llm-assistant
+    newName: trade-llm-assistant
+    newTag: dev
+
+configMapGenerator:
+  - name: trade-llm-assistant-config
+    behavior: merge
+    literals:
+      - TRADE_ASSISTANT_PROVIDER=fake
+      - TRADE_ASSISTANT_EMBED_BACKEND=hash
+      - TRADE_ASSISTANT_EMBED_MODEL=hash-256
+
+patches:
+  - target:
+      kind: Deployment
+      name: trade-llm-assistant
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: trade-llm-assistant
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
+  # With a single replica, minAvailable: 1 would block node drains.
+  - target:
+      kind: PodDisruptionBudget
+      name: trade-llm-assistant
+    patch: |-
+      - op: remove
+        path: /spec/minAvailable
+      - op: add
+        path: /spec/maxUnavailable
+        value: 1

@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Environment-neutral base. Overlays set the namespace, image and exposure
+# (Ingress for vanilla Kubernetes, Route for OpenShift).
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+  - pdb.yaml
+
+# Hash-suffixed ConfigMap: changing a value rolls the Deployment.
+configMapGenerator:
+  - name: trade-llm-assistant-config
+    literals:
+      - TRADE_ASSISTANT_PROVIDER=openai
+      - OPENAI_MODEL=gpt-4o-mini
+      - TRADE_ASSISTANT_EMBED_BACKEND=http
+      - TRADE_ASSISTANT_EMBED_URL=https://api.openai.com
+      - TRADE_ASSISTANT_EMBED_MODEL=text-embedding-3-small
+      - TRADE_ASSISTANT_INDEX=/app/index
+      - TRADE_ASSISTANT_TOP_K=5
+      - TRADE_ASSISTANT_MAX_CONCURRENCY=4
+      - TRADE_ASSISTANT_HTTP_CONNECT_TIMEOUT=5
+      - TRADE_ASSISTANT_HTTP_READ_TIMEOUT=60
+      - TRADE_ASSISTANT_HTTP_MAX_ATTEMPTS=4
+      - HF_HOME=/tmp/huggingface
+
+# The API-key Secret is NOT part of the base: create it out of band
+# (see deploy/k8s/secret.example.yaml and the README). Its keys are
+# referenced as optional so the fake provider still starts without it.

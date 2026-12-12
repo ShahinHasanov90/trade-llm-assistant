@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# OpenShift: exposed through a Route (edge TLS) instead of an Ingress.
+# The base already satisfies the restricted-v2 SCC: non-root, no fixed
+# UID/fsGroup, all capabilities dropped, RuntimeDefault seccomp,
+# read-only root filesystem, port 8080.
+namespace: trade-assistant
+
+resources:
+  - ../../base
+  - route.yaml
+
+# Image built in-cluster (e.g. `oc new-build --strategy=docker`) and pushed
+# to the internal registry; adjust to your registry.
+images:
+  - name: trade-llm-assistant
+    newName: image-registry.openshift-image-registry.svc:5000/trade-assistant/trade-llm-assistant
+    newTag: latest

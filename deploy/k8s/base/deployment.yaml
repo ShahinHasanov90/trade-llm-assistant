@@ -1,0 +1,166 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trade-llm-assistant
+  labels:
+    app.kubernetes.io/name: trade-llm-assistant
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: trade-llm-assistant
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: trade-llm-assistant
+      app.kubernetes.io/component: api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: trade-llm-assistant
+        app.kubernetes.io/component: api
+        app.kubernetes.io/part-of: trade-llm-assistant
+    spec:
+      serviceAccountName: trade-llm-assistant
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      # No runAsUser / fsGroup on purpose: OpenShift's restricted-v2 SCC
+      # assigns an arbitrary UID from the namespace range (group 0). The
+      # image keeps every writable path group-0 writable.
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: trade-llm-assistant
+              app.kubernetes.io/component: api
+      initContainers:
+        # Builds the vector index from the corpus shipped in the image into a
+        # pod-local emptyDir, so the root filesystem can stay read-only.
+        - name: build-index
+          image: trade-llm-assistant
+          imagePullPolicy: IfNotPresent
+          command: ["trade-assistant", "index"]
+          envFrom:
+            - configMapRef:
+                name: trade-llm-assistant-config
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trade-llm-assistant-llm
+                  key: OPENAI_API_KEY
+                  optional: true
+            - name: TRADE_ASSISTANT_EMBED_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trade-llm-assistant-llm
+                  key: TRADE_ASSISTANT_EMBED_API_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: index
+              mountPath: /app/index
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: api
+          image: trade-llm-assistant
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: trade-llm-assistant-config
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trade-llm-assistant-llm
+                  key: OPENAI_API_KEY
+                  optional: true
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trade-llm-assistant-llm
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+            - name: TRADE_ASSISTANT_EMBED_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trade-llm-assistant-llm
+                  key: TRADE_ASSISTANT_EMBED_API_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          lifecycle:
+            # Give endpoints/routers time to drop the pod before SIGTERM.
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: index
+              mountPath: /app/index
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: index
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
