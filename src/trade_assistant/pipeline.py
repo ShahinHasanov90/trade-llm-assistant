@@ -18,7 +18,7 @@ from trade_assistant.retrieval.searcher import SearchHit, Searcher
 from trade_assistant.tools.registry import ToolRegistry, default_registry
 
 SYSTEM_PROMPT = (
-    "You are a trade compliance assistant for customs brokers and importers. "
+    "You are a trade compliance assistant for brokers and importers. "
     "Answer HS classification, duty estimation, and sanctions questions using ONLY "
     "the provided context and tool outputs. If the context does not support an "
     "answer, say so clearly and ask for the missing detail. Cite sources as "

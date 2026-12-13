@@ -41,7 +41,7 @@ def corpus_dir(tmp_path: Path) -> Path:
     d = tmp_path / "corpus"
     d.mkdir()
     (d / "a.md").write_text(
-        "# Footwear\nLeather boots chapter 64 customs import duty rate.",
+        "# Footwear\nLeather boots chapter 64 import duty rate.",
         encoding="utf-8",
     )
     (d / "b.md").write_text(

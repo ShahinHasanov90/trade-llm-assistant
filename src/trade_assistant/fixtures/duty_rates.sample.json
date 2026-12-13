@@ -31,9 +31,9 @@
     "origin": "TR",
     "destination": "EU",
     "mfn_rate": 12.0,
-    "fta_name": "EU-Turkey Customs Union",
+    "fta_name": "EU-Turkey CU",
     "fta_rate": 0.0,
-    "notes": "Industrial goods in free circulation within the customs union"
+    "notes": "Industrial goods in free circulation within the EU-Turkey CU"
   },
   {
     "hs": "610910",
@@ -114,7 +114,7 @@
     "mfn_rate": 32.0,
     "fta_name": null,
     "fta_rate": null,
-    "notes": "MFN applies; excise and VAT on top of customs"
+    "notes": "MFN applies; excise and VAT on top of import duty"
   },
   {
     "hs": "080810",

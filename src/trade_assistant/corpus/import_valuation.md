@@ -1,4 +1,4 @@
-# Customs Valuation: WTO Valuation Agreement Summary
+# Import Valuation: WTO Valuation Agreement Summary
 
 ## Primary method: transaction value
 

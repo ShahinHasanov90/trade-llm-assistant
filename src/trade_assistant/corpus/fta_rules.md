@@ -25,14 +25,14 @@ Sufficient transformation is evaluated using one or more of:
 
 Most modern FTAs accept one of the following proofs:
 
-- EUR.1 movement certificate issued by the exporter's customs authority.
+- EUR.1 movement certificate issued by the exporter's competent authority.
 - Statement on origin (invoice declaration) by an approved or registered
   exporter. The EU uses REX numbers; the UK uses approved-exporter status
   for some agreements.
 - Importer's knowledge, where the importer declares origin on the basis of
   evidence held (used under EU-Japan EPA and EU-UK TCA among others).
 
-Proofs are typically valid for 12 months from the date of issue. Customs
+Proofs are typically valid for 12 months from the date of issue. Import
 authorities may request verification, and the burden of proof lies with
 the claimant.
 

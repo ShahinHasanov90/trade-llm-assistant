@@ -24,7 +24,7 @@ Most jurisdictions require operators to screen the following parties at a
 minimum:
 
 - Counterparties: buyer, seller, consignee, notify party.
-- Intermediaries: banks, freight forwarders, customs brokers.
+- Intermediaries: banks, freight forwarders, trade brokers.
 - Beneficial owners: persons holding 50% or more of a counterparty (the
   "OFAC 50% rule") or exercising control.
 - End users and end uses, particularly for dual-use and military items.

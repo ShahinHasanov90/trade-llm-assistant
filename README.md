@@ -1,6 +1,6 @@
 # trade-llm-assistant
 
-A retrieval-augmented assistant for customs brokers and importers. It answers
+A retrieval-augmented assistant for trade brokers and importers. It answers
 questions about Harmonized System (HS) classification, duty estimation, and
 sanctions/compliance screening by combining a local document corpus with
 pluggable LLM providers. Every answer is grounded in retrieved passages and
@@ -115,7 +115,7 @@ orchestration using `FakeLlmProvider`. No test hits a live network.
 ## Caveats
 
 - Duty rates and sanctions fixtures are sample data only. Do not use the
-  returned values for a real customs declaration or compliance decision.
+  returned values for a real import declaration or compliance decision.
 - The assistant can misread a tariff schedule or misidentify a sanctioned
   entity. Treat every answer as a starting point for a human expert.
 - Always follow citations back to primary sources (national tariff
